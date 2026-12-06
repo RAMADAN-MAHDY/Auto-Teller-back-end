@@ -21,9 +21,14 @@ export interface MessageResponseDto {
   recipientType?: 'customer' | 'guarantor';
   status: MessageStatus;
   error?: string;
+  errorCode?: number;
+  errorTitle?: string;
+  errorDetails?: string;
+  errorCategory?: string;
   sentAt?: Date;
   deliveredAt?: Date;
   readAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
+

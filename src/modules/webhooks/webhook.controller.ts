@@ -12,6 +12,7 @@ import { ChatMessageService } from '../chat-messages/chat-message.service';
 import { ConversationService } from '../conversations/conversation.service';
 import { ChatMessageType } from '../../common/constants';
 import { ChatMessageRepository } from '../chat-messages/chat-message.repository';
+import { WhatsAppErrorInfo, buildWhatsAppErrorInfo } from '../../common/whatsapp-errors';
 @Service()
 export class WebhookController {
   private readonly messageRepository = Container.get(MessageRepository);
@@ -130,11 +131,14 @@ export class WebhookController {
                 else if (statusStr === 'failed') targetStatus = MessageStatus.FAILED;
 
                 if (targetStatus && whatsappMessageId) {
+                  const errorInfo = targetStatus === MessageStatus.FAILED && statusObj.errors?.[0]
+                    ? buildWhatsAppErrorInfo(statusObj.errors[0])
+                    : undefined;
                   const outboundChat = await this.chatMessageRepository.findByWhatsAppId(whatsappMessageId);
                   if (outboundChat) {
-                    await this.updateChatMessageStatus(whatsappMessageId, targetStatus);
+                    await this.updateChatMessageStatus(whatsappMessageId, targetStatus, errorInfo);
                   } else {
-                    await this.updateMessageAndCampaignStats(whatsappMessageId, targetStatus, statusObj.errors?.[0]?.message);
+                    await this.updateMessageAndCampaignStats(whatsappMessageId, targetStatus, errorInfo);
                   }
                 } else {
                   logger.info(`Ignored status update: targetStatus or whatsappMessageId is empty/invalid. targetStatus: ${targetStatus}, ID: ${whatsappMessageId}`);
@@ -194,7 +198,11 @@ export class WebhookController {
     return Array.from(candidates);
   }
 
-  private async updateChatMessageStatus(whatsappMessageId: string, status: MessageStatus): Promise<void> {
+  private async updateChatMessageStatus(
+    whatsappMessageId: string,
+    status: MessageStatus,
+    errorInfo?: WhatsAppErrorInfo,
+  ): Promise<void> {
     const chatMessage = await this.chatMessageRepository.findByWhatsAppId(whatsappMessageId);
     if (!chatMessage) {
       logger.info(`Webhook status update ignored: WhatsApp chat message ID ${whatsappMessageId} not in local chat database.`);
@@ -212,8 +220,18 @@ export class WebhookController {
       return;
     }
 
+    const errorData: any = {};
+    if (targetChatStatus === ChatMessageStatus.FAILED && errorInfo) {
+      errorData.error = errorInfo.reason;
+      errorData.errorCode = errorInfo.code;
+      errorData.errorTitle = errorInfo.title;
+      errorData.errorDetails = errorInfo.details;
+      errorData.errorCategory = errorInfo.category;
+    }
+
     await this.chatMessageRepository.updateById(chatMessage.id, {
       status: targetChatStatus,
+      ...errorData,
     });
 
     logger.info(`Chat message ${chatMessage.id} status updated to ${targetChatStatus} via webhook.`);
@@ -230,7 +248,7 @@ export class WebhookController {
   private async updateMessageAndCampaignStats(
     whatsappMessageId: string,
     status: MessageStatus,
-    errorMessage?: string,
+    errorInfo?: WhatsAppErrorInfo,
   ): Promise<void> {
     const message = await this.messageRepository.findByWhatsAppId(whatsappMessageId);
     if (!message) {
@@ -253,8 +271,12 @@ export class WebhookController {
       if (!message.deliveredAt) {
         additionalData.deliveredAt = new Date();
       }
-    } else if (status === MessageStatus.FAILED && errorMessage) {
-      additionalData.error = errorMessage;
+    } else if (status === MessageStatus.FAILED && errorInfo) {
+      additionalData.error = errorInfo.reason;
+      additionalData.errorCode = errorInfo.code;
+      additionalData.errorTitle = errorInfo.title;
+      additionalData.errorDetails = errorInfo.details;
+      additionalData.errorCategory = errorInfo.category;
     }
 
     // Update Message log
@@ -284,6 +306,8 @@ export class WebhookController {
         deliveredAt: additionalData.deliveredAt,
         readAt: additionalData.readAt,
         error: additionalData.error,
+        errorCode: additionalData.errorCode,
+        errorCategory: additionalData.errorCategory,
       });
       this.campaignWebSocketService.sendCampaignStats({
         campaignId,
@@ -299,3 +323,4 @@ export class WebhookController {
     }
   }
 }
+
