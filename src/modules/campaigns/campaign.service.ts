@@ -10,6 +10,7 @@ import { QueueService } from '../../queues/queue.service';
 import { CampaignWebSocketService } from '../../websocket/campaign-websocket.service';
 import { logger } from '../../logger';
 import { MessageRepository } from '../messages/message.repository';
+import { CampaignErrorSummaryDto, buildCampaignErrorSummary } from './error-summary';
 
 @Service()
 export class CampaignService {
@@ -81,6 +82,20 @@ export class CampaignService {
       throw new NotFoundException('Campaign not found');
     }
     return this.toResponseDto(campaign);
+  }
+
+  /**
+   * Failure breakdown of a campaign: how many messages failed and why,
+   * grouped by WhatsApp error category.
+   */
+  async getErrorSummary(id: string): Promise<CampaignErrorSummaryDto> {
+    const campaign = await this.campaignRepository.findById(id);
+    if (!campaign) {
+      throw new NotFoundException('Campaign not found');
+    }
+
+    const { total, rows } = await this.messageRepository.getErrorGroups(campaign.id);
+    return buildCampaignErrorSummary(campaign.id, total, rows);
   }
 
   async update(id: string, dto: UpdateCampaignDto): Promise<CampaignResponseDto> {

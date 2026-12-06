@@ -232,7 +232,17 @@ export class WebSocketServer {
     return this.connectedClients.size;
   }
 
-  broadcastMessageUpdate(campaignId: string, message: { id: string; status: string; deliveredAt?: Date; readAt?: Date; error?: string }): void {
+  broadcastMessageUpdate(campaignId: string, message: {
+      id: string;
+      status: string;
+      deliveredAt?: Date;
+      readAt?: Date;
+      error?: string;
+      errorCode?: number;
+      errorTitle?: string;
+      errorDetails?: string;
+      errorCategory?: string;
+    }): void {
     if (!this.io) {
       logger.warn('WebSocket server not initialized');
       return;

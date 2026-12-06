@@ -31,6 +31,9 @@ const envSchema = z.object({
   WHATSAPP_PHONE_NUMBER_ID: z.string().min(1, 'WHATSAPP_PHONE_NUMBER_ID is required'),
   WHATSAPP_BUSINESS_ACCOUNT_ID: z.string().min(1, 'WHATSAPP_BUSINESS_ACCOUNT_ID is required'),
   WHATSAPP_WEBHOOK_VERIFY_TOKEN: z.string().default('bankreach_webhook_token'),
+  // Meta app secret used to verify X-Hub-Signature-256 on webhook callbacks.
+  // Optional: when empty the signature check is skipped with a warning.
+  WHATSAPP_APP_SECRET: z.string().optional().default(''),
 
   // CORS
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
