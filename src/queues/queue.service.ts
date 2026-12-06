@@ -354,6 +354,10 @@ export class QueueService {
       await this.messageRepository.updateById(messageId, {
         status: MessageStatus.FAILED,
         error: result.error || 'Unknown error',
+        errorCode: result.errorInfo?.code,
+        errorTitle: result.errorInfo?.title,
+        errorDetails: result.errorInfo?.details,
+        errorCategory: result.errorInfo?.category,
       });
       const updatedCampaign = await this.campaignRepository.incrementStat(campaignId, 'failed');
       if (updatedCampaign) {

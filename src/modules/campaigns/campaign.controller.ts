@@ -27,6 +27,11 @@ export class CampaignController {
     sendSuccess(res, campaign, 'Campaign retrieved successfully');
   };
 
+  errorSummary = async (req: Request, res: Response): Promise<void> => {
+    const summary = await this.campaignService.getErrorSummary(req.params.id as string);
+    sendSuccess(res, summary, 'Campaign error summary retrieved successfully');
+  };
+
   update = async (req: Request, res: Response): Promise<void> => {
     const dto = req.body as UpdateCampaignDto;
     const campaign = await this.campaignService.update(req.params.id as string, dto);

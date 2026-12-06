@@ -9,6 +9,10 @@ export interface IMessage extends Document {
   recipientType?: 'customer' | 'guarantor';
   status: MessageStatus;
   error?: string;
+  errorCode?: number;
+  errorTitle?: string;
+  errorDetails?: string;
+  errorCategory?: string;
   sentAt?: Date;
   deliveredAt?: Date;
   readAt?: Date;
@@ -51,6 +55,10 @@ const messageSchema = new Schema<IMessage>(
       type: String,
       trim: true,
     },
+    errorCode: Number,
+    errorTitle: { type: String, trim: true },
+    errorDetails: { type: String, trim: true },
+    errorCategory: { type: String, trim: true },
     sentAt: Date,
     deliveredAt: Date,
     readAt: Date,
@@ -73,3 +81,4 @@ messageSchema.index({ whatsappMessageId: 1 });
 messageSchema.index({ phoneNumber: 1 });
 
 export const MessageModel = mongoose.model<IMessage>('Message', messageSchema);
+

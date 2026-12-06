@@ -196,7 +196,32 @@ export class ConversationService {
 
     const response = await this.whatsAppProvider.sendTextMessage(conversation.phoneNumber, body);
     if (response.status === 'failed' || !response.whatsappMessageId) {
-      throw new BadRequestException(response.error || 'Unable to send outbound WhatsApp message.');
+      const errorInfo = response.errorInfo;
+
+      // Record the failed attempt so the thread shows it later, exactly like a
+      // failed campaign message (same four structured fields).
+      try {
+        await this.chatMessageRepository.create({
+          conversationId: conversation.id,
+          customerId: conversation.customerId,
+          ...(response.whatsappMessageId ? { whatsappMessageId: response.whatsappMessageId } : {}),
+          direction: MessageDirection.OUTBOUND,
+          type: 'text',
+          text: body,
+          status: ChatMessageStatus.FAILED,
+          error: response.error || errorInfo?.reason || 'Unknown error',
+          errorCode: errorInfo?.code,
+          errorTitle: errorInfo?.title,
+          errorDetails: errorInfo?.details,
+          errorCategory: errorInfo?.category,
+        } as any);
+      } catch (persistError) {
+        // never hide the original send failure behind a logging failure
+        logger.error('Unable to record the failed outbound chat message.', persistError);
+      }
+
+      const failureCode = errorInfo?.code ? ` (code ${errorInfo.code})` : '';
+      throw new BadRequestException(`${response.error || 'Unable to send outbound WhatsApp message.'}${failureCode}`);
     }
 
     const outbound = await this.chatMessageRepository.create({
@@ -252,3 +277,4 @@ export class ConversationService {
     });
   }
 }
+

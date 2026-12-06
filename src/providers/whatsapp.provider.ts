@@ -2,11 +2,13 @@ import { Service } from 'typedi';
 import axios from 'axios';
 import { env } from '../configs/env.config';
 import { logger } from '../logger';
+import { WhatsAppErrorInfo, buildWhatsAppErrorInfo } from '../common/whatsapp-errors';
 
 export interface ISendMessageResponse {
   whatsappMessageId: string;
   status: 'success' | 'failed';
   error?: string;
+  errorInfo?: WhatsAppErrorInfo;
 }
 
 @Service()
@@ -65,12 +67,14 @@ export class WhatsAppProvider {
         status: 'success',
       };
     } catch (error: any) {
-      const errorMessage = error.response?.data?.error?.message || error.message;
+      const errorInfo = buildWhatsAppErrorInfo(error.response?.data?.error, error.message, error.response?.status);
+      const errorMessage = errorInfo.reason;
       logger.error(`Failed to send WhatsApp message to ${to}: ${errorMessage}`, error.response?.data);
       return {
         whatsappMessageId: '',
         status: 'failed',
         error: errorMessage,
+        errorInfo,
       };
     }
   }
@@ -135,12 +139,14 @@ export class WhatsAppProvider {
         status: 'success',
       };
     } catch (error: any) {
-      const errorMessage = error.response?.data?.error?.message || error.message;
+      const errorInfo = buildWhatsAppErrorInfo(error.response?.data?.error, error.message, error.response?.status);
+      const errorMessage = errorInfo.reason;
       logger.error(`Failed to send WhatsApp template message to ${to}: ${errorMessage}`, error.response?.data);
       return {
         whatsappMessageId: '',
         status: 'failed',
         error: errorMessage,
+        errorInfo,
       };
     }
   }
@@ -195,3 +201,4 @@ export class WhatsAppProvider {
     }
   }
 }
+

@@ -10,6 +10,11 @@ export interface IChatMessage extends Document {
   text?: string;
   mediaUrl?: string;
   status: ChatMessageStatus;
+  error?: string;
+  errorCode?: number;
+  errorTitle?: string;
+  errorDetails?: string;
+  errorCategory?: string;
   repliedToMessageId?: Types.ObjectId;
   repliedToCampaignMessageId?: Types.ObjectId;
   createdAt: Date;
@@ -57,6 +62,11 @@ const chatMessageSchema = new Schema<IChatMessage>(
       enum: Object.values(ChatMessageStatus),
       default: ChatMessageStatus.PENDING,
     },
+    error: { type: String, trim: true },
+    errorCode: Number,
+    errorTitle: { type: String, trim: true },
+    errorDetails: { type: String, trim: true },
+    errorCategory: { type: String, trim: true },
     repliedToMessageId: {
       type: Schema.Types.ObjectId,
       ref: 'ChatMessage',
@@ -83,3 +93,4 @@ chatMessageSchema.index({ customerId: 1 });
 chatMessageSchema.index({ direction: 1, status: 1 });
 
 export const ChatMessageModel = mongoose.model<IChatMessage>('ChatMessage', chatMessageSchema);
+

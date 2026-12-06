@@ -2,6 +2,7 @@ import { Router } from 'express';
 import Container from 'typedi';
 import { WebhookController } from './webhook.controller';
 import { asyncHandler } from '../../common/utils';
+import { verifyWhatsAppWebhookSignature } from '../../middlewares/whatsapp-signature.middleware';
 
 const router = Router();
 const controller = Container.get(WebhookController);
@@ -49,6 +50,6 @@ router.get('/whatsapp', asyncHandler(controller.verify));
  *       200:
  *         description: Webhook acknowledged
  */
-router.post('/whatsapp', asyncHandler(controller.handleCallback));
+router.post('/whatsapp', verifyWhatsAppWebhookSignature, asyncHandler(controller.handleCallback));
 
 export default router;
