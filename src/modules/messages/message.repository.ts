@@ -4,6 +4,7 @@ import { MessageModel, IMessage } from './message.model';
 import { MessageStatus } from '../../common/constants';
 import { IPaginatedResult, IPaginationQuery } from '../../common/interfaces';
 import { FilterQuery, Types } from 'mongoose';
+import { CampaignErrorGroupRow } from '../campaigns/error-summary';
 
 @Service()
 export class MessageRepository extends BaseRepository<IMessage> {
@@ -73,6 +74,48 @@ export class MessageRepository extends BaseRepository<IMessage> {
     }
 
     return stats as Record<MessageStatus, number>;
+  }
+
+  /**
+   * Failed messages of a campaign grouped by WhatsApp error category, newest
+   * example of each group included.
+   */
+  async getErrorGroups(
+    campaignId: string,
+  ): Promise<{ total: number; rows: CampaignErrorGroupRow[] }> {
+    const campaignObjectId = new Types.ObjectId(campaignId);
+
+    const [total, rows] = await Promise.all([
+      this.model.countDocuments({ campaignId: campaignObjectId }).exec(),
+      this.model
+        .aggregate<CampaignErrorGroupRow>([
+          { $match: { campaignId: campaignObjectId, status: MessageStatus.FAILED } },
+          { $sort: { createdAt: -1 } },
+          {
+            $group: {
+              _id: {
+                category: '$errorCategory',
+                code: '$errorCode',
+                title: '$errorTitle',
+              },
+              count: { $sum: 1 },
+              latest: {
+                $first: {
+                  messageId: '$_id',
+                  phoneNumber: '$phoneNumber',
+                  details: '$errorDetails',
+                  error: '$error',
+                  at: '$createdAt',
+                },
+              },
+            },
+          },
+          { $sort: { count: -1 } },
+        ])
+        .exec(),
+    ]);
+
+    return { total, rows };
   }
 
   /**

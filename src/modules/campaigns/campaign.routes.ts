@@ -78,6 +78,23 @@ router.get('/:id', asyncHandler(controller.findById));
 
 /**
  * @openapi
+ * /campaigns/{id}/error-summary:
+ *   get:
+ *     tags: [Campaigns]
+ *     summary: Failure breakdown of a campaign, grouped by WhatsApp error category
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: total messages, failed count and per-category groups with the newest example
+ */
+router.get('/:id/error-summary', asyncHandler(controller.errorSummary));
+
+/**
+ * @openapi
  * /campaigns/{id}:
  *   patch:
  *     tags: [Campaigns]
